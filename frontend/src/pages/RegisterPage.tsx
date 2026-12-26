@@ -6,6 +6,7 @@ import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Input } from '../components/ui/Input'
 import { authService } from '../services/authService'
+import { getApiErrorMessage } from '../services/api'
 import { useAuth } from '../contexts/AuthContext'
 import type { UserRole } from '../types'
 
@@ -30,8 +31,8 @@ export default function RegisterPage() {
       setSession(data.user, data.tokens.access, data.tokens.refresh)
       toast.success('Account created')
       navigate(`/${data.user.role}/dashboard`)
-    } catch {
-      toast.error('Registration failed. Check your details.')
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Registration failed. Please check your details.'))
     } finally {
       setLoading(false)
     }
