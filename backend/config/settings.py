@@ -30,6 +30,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -61,8 +62,15 @@ WSGI_APPLICATION = "config.wsgi.application"
 
 USE_SQLITE_FALLBACK = config("USE_SQLITE_FALLBACK", default=True, cast=bool)
 DB_ENGINE = config("DB_ENGINE", default="mysql")
+DATABASE_URL = config("DATABASE_URL", default="")
 
-if DB_ENGINE == "mysql" and not USE_SQLITE_FALLBACK:
+if DATABASE_URL:
+    import dj_database_url
+
+    DATABASES = {
+        "default": dj_database_url.parse(DATABASE_URL, conn_max_age=600)
+    }
+elif DB_ENGINE == "mysql" and not USE_SQLITE_FALLBACK:
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.mysql",
@@ -103,6 +111,14 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+}
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
@@ -144,6 +160,18 @@ CORS_ALLOW_CREDENTIALS = True
 EMAIL_BACKEND = config("EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend")
 DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="noreply@sipms.local")
 FRONTEND_URL = config("FRONTEND_URL", default="http://localhost:5173")
+
+CSRF_TRUSTED_ORIGINS = config(
+    "CSRF_TRUSTED_ORIGINS",
+    default="",
+    cast=Csv(),
+)
+
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "Smart Internship & Placement Management API",
